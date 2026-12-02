@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Đặt lịch Phòng Lab — TLU-LabBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tlu: {
+                            DEFAULT: '#004B8D',
+                            dark: '#003666',
+                            light: '#E6F0FA',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
+
+    <!-- Thanh điều hướng trên cùng -->
+    <header class="bg-tlu text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight">TLU-LabBook</span>
+                    <span class="hidden sm:inline text-xs text-blue-200 ml-2">Đặt lịch phòng thực hành ĐH Thủy Lợi</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div id="userBadge" class="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg text-sm">
+                    <span id="userFullName" class="font-medium">Đang tải...</span>
+                    <span id="userRole" class="px-2 py-0.5 text-xs font-semibold rounded bg-white text-tlu">--</span>
+                </div>
+                <button
+                    id="logoutBtn"
+                    type="button"
+                    class="px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-red-600 text-white text-sm font-medium transition"
+                >
+                    Đăng xuất
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Thanh công cụ & Thao tác nhanh -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <div>
+                    <label for="datePicker" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                        Chọn ngày xem lịch
+                    </label>
+                    <input
+                        id="datePicker"
+                        type="date"
+                        class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-tlu focus:border-tlu"
+                    >
+                </div>
+
+                <div class="pt-5">
+                    <button
+                        id="refreshBtn"
+                        type="button"
+                        class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition"
+                    >
+                        Làm mới
+                    </button>
+                </div>
+
+                <!-- Chú thích màu sắc -->
+                <div class="flex items-center gap-4 text-xs font-medium pt-5 sm:ml-2">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Trống
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-red-500"></span> Đã đặt
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-slate-400"></span> Bảo trì
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    id="quickBookBtn"
+                    type="button"
+                    class="px-4 py-2.5 rounded-lg bg-tlu hover:bg-tlu-dark text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Đặt lịch nhanh
+                </button>
+
+                <a
+                    id="exportExcelBtn"
+                    href="../backend/api/export_excel.php"
+                    class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                    </svg>
+                    Xuất Excel
+                </a>
+            </div>
+        </section>
+
+        <!-- Thông báo trạng thái -->
+        <div id="toastBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+        <!-- Bảng lưới lịch phòng theo ca học -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-800">
+                    Lịch sử dụng phòng thực hành — <span id="selectedDateLabel" class="text-tlu">...</span>
+                </h2>
+                <span id="summaryStats" class="text-xs font-medium text-slate-500">Đang tải dữ liệu...</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-600">
+                            <th class="py-3.5 px-5 font-semibold w-64">Phòng Lab</th>
+                            <th class="py-3.5 px-4 font-semibold min-w-[220px]">Ca Sáng <span class="font-normal text-slate-400">(07:00 - 11:30)</span></th>
+                            <th class="py-3.5 px-4 font-semibold min-w-[220px]">Ca Chiều <span class="font-normal text-slate-400">(13:00 - 17:30)</span></th>
+                            <th class="py-3.5 px-4 font-semibold min-w-[220px]">Ca Tối <span class="font-normal text-slate-400">(18:00 - 21:00)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody" class="divide-y divide-slate-200 text-sm">
+                        <tr>
+                            <td colspan="4" class="py-10 text-center text-slate-400">Đang tải lịch phòng...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Đặt lịch nhanh -->
+    <div id="bookingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-tlu px-5 py-4 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Đặt lịch phòng thực hành</h3>
+                <button id="closeModalBtn" type="button" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <form id="bookingForm" class="p-5 space-y-4">
+                <div id="modalAlert" class="hidden rounded-lg px-3.5 py-2.5 text-sm font-medium border"></div>
+
+                <div>
+                    <label for="modalLabId" class="block text-sm font-semibold text-slate-700 mb-1">Phòng thực hành</label>
+                    <select id="modalLabId" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tlu"></select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="modalDate" class="block text-sm font-semibold text-slate-700 mb-1">Ngày sử dụng</label>
+                        <input id="modalDate" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tlu">
+                    </div>
+                    <div>
+                        <label for="modalShift" class="block text-sm font-semibold text-slate-700 mb-1">Ca học</label>
+                        <select id="modalShift" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tlu">
+                            <option value="Sáng">Ca Sáng</option>
+                            <option value="Chiều">Ca Chiều</option>
+                            <option value="Tối">Ca Tối</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="modalPurpose" class="block text-sm font-semibold text-slate-700 mb-1">Mục đích sử dụng / Môn học</label>
+                    <input
+                        id="modalPurpose"
+                        type="text"
+                        required
+                        maxlength="255"
+                        placeholder="VD: Thực hành Lập trình Web - Nhóm 6"
+                        class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tlu"
+                    >
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2.5">
+                    <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">
+                        Hủy
+                    </button>
+                    <button type="submit" id="confirmBookBtn" class="px-4 py-2 rounded-lg bg-tlu hover:bg-tlu-dark text-white text-sm font-semibold shadow-sm disabled:opacity-60">
+                        Xác nhận đặt lịch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_LOGIN = '../backend/api/login.php';
+        const API_BOOKING = '../backend/api/booking.php';
+        const SHIFTS = ['Sáng', 'Chiều', 'Tối'];
+
+        let currentUser = null;
+        let csrfToken = sessionStorage.getItem('tlu_csrf_token') || '';
+        let cachedLabs = [];
+
+        const datePicker = document.getElementById('datePicker');
+        const selectedDateLabel = document.getElementById('selectedDateLabel');
+        const summaryStats = document.getElementById('summaryStats');
+        const scheduleTableBody = document.getElementById('scheduleTableBody');
+        const toastBanner = document.getElementById('toastBanner');
+
+        const bookingModal = document.getElementById('bookingModal');
+        const bookingForm = document.getElementById('bookingForm');
+        const modalAlert = document.getElementById('modalAlert');
+        const modalLabId = document.getElementById('modalLabId');
+        const modalDate = document.getElementById('modalDate');
+        const modalShift = document.getElementById('modalShift');
+        const modalPurpose = document.getElementById('modalPurpose');
+        const confirmBookBtn = document.getElementById('confirmBookBtn');
+
+        function getTodayVnYmd() {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(new Date());
+        }
+
+        function showToast(message, isError = false) {
+            toastBanner.textContent = message;
+            toastBanner.className = isError
+                ? 'rounded-xl px-4 py-3 text-sm font-medium border bg-red-50 text-red-700 border-red-200'
+                : 'rounded-xl px-4 py-3 text-sm font-medium border bg-emerald-50 text-emerald-700 border-emerald-200';
+        }
+
+        function showModalAlert(message, isError = true) {
+            modalAlert.textContent = message;
+            modalAlert.className = isError
+                ? 'rounded-lg px-3.5 py-2.5 text-sm font-medium border bg-red-50 text-red-700 border-red-200'
+                : 'rounded-lg px-3.5 py-2.5 text-sm font-medium border bg-emerald-50 text-emerald-700 border-emerald-200';
+        }
+
+        async function ensureAuthenticated() {
+            try {
+                const res = await fetch(API_LOGIN, { method: 'GET', credentials: 'same-origin' });
+                if (!res.ok) {
+                    window.location.replace('login.html');
+                    return false;
+                }
+                const result = await res.json();
+                currentUser = result.data?.user || null;
+                if (result.data?.csrf_token) {
+                    csrfToken = result.data.csrf_token;
+                    sessionStorage.setItem('tlu_csrf_token', csrfToken);
+                }
+
+                if (currentUser) {
+                    document.getElementById('userFullName').textContent = currentUser.full_name;
+                    document.getElementById('userRole').textContent = currentUser.role;
+                    document.getElementById('userBadge').classList.remove('hidden');
+                }
+                return true;
+            } catch (_) {
+                showToast('Không thể xác thực phiên làm việc với máy chủ.', true);
+                return false;
+            }
+        }
+
+        function openBookingModal(prefillLabId = null, prefillShift = 'Sáng') {
+            modalAlert.classList.add('hidden');
+            modalDate.value = datePicker.value;
+            modalShift.value = prefillShift;
+            modalPurpose.value = '';
+
+            modalLabId.innerHTML = '';
+            const activeLabs = cachedLabs.filter((lab) => lab.status === 'active');
+            if (activeLabs.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Không có phòng khả dụng';
+                modalLabId.appendChild(opt);
+            } else {
+                activeLabs.forEach((lab) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(lab.id);
+                    opt.textContent = `${lab.room_name} (${lab.capacity} máy)`;
+                    modalLabId.appendChild(opt);
+                });
+                if (prefillLabId) {
+                    modalLabId.value = String(prefillLabId);
+                }
+            }
+
+            bookingModal.classList.remove('hidden');
+            modalPurpose.focus();
+        }
+
+        function closeBookingModal() {
+            bookingModal.classList.add('hidden');
+        }
+
+        function createSlotCell(lab, shift, booking) {
+            const td = document.createElement('td');
+            td.className = 'py-3 px-4 align-top';
+
+            if (lab.status !== 'active') {
+                const box = document.createElement('div');
+                box.className = 'rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-xs text-slate-500';
+                const title = document.createElement('div');
+                title.className = 'font-semibold';
+                title.textContent = 'Đang bảo trì';
+                box.appendChild(title);
+                td.appendChild(box);
+                return td;
+            }
+
+            if (booking) {
+                const box = document.createElement('div');
+                box.className = 'rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs space-y-1';
+
+                const badge = document.createElement('div');
+                badge.className = 'font-bold text-red-700 flex items-center justify-between';
+                badge.textContent = 'Đã đặt';
+
+                const who = document.createElement('div');
+                who.className = 'font-semibold text-slate-800';
+                who.textContent = `${booking.full_name} (${booking.user_code})`;
+
+                const purpose = document.createElement('div');
+                purpose.className = 'text-slate-600 line-clamp-2';
+                purpose.textContent = booking.purpose;
+
+                box.append(badge, who, purpose);
+                td.appendChild(box);
+                return td;
+            }
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-2.5 transition group';
+            btn.addEventListener('click', () => openBookingModal(lab.id, shift));
+
+            const statusRow = document.createElement('div');
+            statusRow.className = 'flex items-center justify-between text-xs font-bold text-emerald-700';
+
+            const label = document.createElement('span');
+            label.textContent = 'Trống';
+
+            const cta = document.createElement('span');
+            cta.className = 'text-emerald-600 group-hover:underline';
+            cta.textContent = '+ Đặt nhanh';
+
+            statusRow.append(label, cta);
+
+            const hint = document.createElement('div');
+            hint.className = 'text-[11px] text-emerald-700/80 mt-1';
+            hint.textContent = `Nhấn để đăng ký ca ${shift}`;
+
+            btn.append(statusRow, hint);
+            td.appendChild(btn);
+            return td;
+        }
+
+        function renderScheduleGrid(date, labs, bookings) {
+            selectedDateLabel.textContent = date;
+            cachedLabs = labs;
+
+            const bookingMap = new Map();
+            bookings.forEach((b) => {
+                bookingMap.set(`${b.lab_id}::${b.shift_slot}`, b);
+            });
+
+            const totalSlots = labs.filter((l) => l.status === 'active').length * SHIFTS.length;
+            summaryStats.textContent = `Đã đặt ${bookings.length} / ${totalSlots} ca khả dụng`;
+
+            scheduleTableBody.innerHTML = '';
+
+            if (labs.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 4;
+                td.className = 'py-10 text-center text-slate-400';
+                td.textContent = 'Chưa có dữ liệu phòng thực hành.';
+                tr.appendChild(td);
+                scheduleTableBody.appendChild(tr);
+                return;
+            }
+
+            labs.forEach((lab) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/70 transition';
+
+                const labTd = document.createElement('td');
+                labTd.className = 'py-3.5 px-5 align-top';
+
+                const roomTitle = document.createElement('div');
+                roomTitle.className = 'font-bold text-slate-800';
+                roomTitle.textContent = lab.room_name;
+
+                const roomMeta = document.createElement('div');
+                roomMeta.className = 'text-xs text-slate-500 mt-0.5';
+                roomMeta.textContent = `Sức chứa: ${lab.capacity} máy`;
+
+                labTd.append(roomTitle, roomMeta);
+                tr.appendChild(labTd);
+
+                SHIFTS.forEach((shift) => {
+                    const booking = bookingMap.get(`${lab.id}::${shift}`) || null;
+                    tr.appendChild(createSlotCell(lab, shift, booking));
+                });
+
+                scheduleTableBody.appendChild(tr);
+            });
+        }
+
+        async function loadSchedule() {
+            const date = datePicker.value;
+            try {
+                const res = await fetch(`${API_BOOKING}?date=${encodeURIComponent(date)}`, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                });
+                const result = await res.json();
+                if (!res.ok || result.status !== 'success') {
+                    showToast(result.message || 'Không thể tải danh sách lịch phòng.', true);
+                    return;
+                }
+                renderScheduleGrid(date, result.data.labs || [], result.data.bookings || []);
+            } catch (_) {
+                showToast('Lỗi kết nối khi tải lịch phòng.', true);
+            }
+        }
+
+        bookingForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const labId = Number(modalLabId.value);
+            const bookingDate = modalDate.value;
+            const shiftSlot = modalShift.value;
+            const purpose = modalPurpose.value.trim();
+
+            if (!labId || !bookingDate || !shiftSlot || !purpose) {
+                showModalAlert('Vui lòng điền đầy đủ thông tin đặt lịch.');
+                return;
+            }
+
+            confirmBookBtn.disabled = true;
+            confirmBookBtn.textContent = 'Đang xử lý...';
+            modalAlert.classList.add('hidden');
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrfToken) {
+                    headers['X-CSRF-Token'] = csrfToken;
+                }
+
+                const res = await fetch(API_BOOKING, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify({
+                        lab_id: labId,
+                        booking_date: bookingDate,
+                        shift_slot: shiftSlot,
+                        purpose,
+                    }),
+                });
+
+                const result = await res.json();
+
+                if (res.status === 401) {
+                    window.location.replace('login.html');
+                    return;
+                }
+
+                if (!res.ok || result.status !== 'success') {
+                    showModalAlert(result.message || 'Không thể đặt lịch.');
+                    await loadSchedule();
+                    return;
+                }
+
+                closeBookingModal();
+                datePicker.value = bookingDate;
+                showToast(result.message || 'Đặt lịch thành công!', false);
+                await loadSchedule();
+            } catch (_) {
+                showModalAlert('Lỗi mạng khi gửi yêu cầu đặt lịch.');
+            } finally {
+                confirmBookBtn.disabled = false;
+                confirmBookBtn.textContent = 'Xác nhận đặt lịch';
+            }
+        });
+
+        document.getElementById('quickBookBtn').addEventListener('click', () => openBookingModal());
+        document.getElementById('closeModalBtn').addEventListener('click', closeBookingModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeBookingModal);
+        document.getElementById('refreshBtn').addEventListener('click', loadSchedule);
+        datePicker.addEventListener('change', loadSchedule);
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            try {
+                await fetch(API_LOGIN, { method: 'DELETE', credentials: 'same-origin' });
+            } catch (_) {
+                // Vẫn xóa state phía client và quay về trang đăng nhập
+            }
+            sessionStorage.removeItem('tlu_csrf_token');
+            sessionStorage.removeItem('tlu_user');
+            window.location.replace('login.html');
+        });
+
+        (async function initDashboard() {
+            datePicker.value = getTodayVnYmd();
+            const ok = await ensureAuthenticated();
+            if (ok) {
+                await loadSchedule();
+            }
+        })();
+    </script>
+</body>
+</html>
